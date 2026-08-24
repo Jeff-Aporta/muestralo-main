@@ -1,10 +1,12 @@
 // Consola matriz de Muéstralo: tenants, métricas globales y cobros.
-// Solo rol DEV (equipo Muéstralo). Todo el render es dinámico sobre #app.
+// Entra quien tenga el permiso SEG del listado de tenants: sin roles quemados.
 import { cargarKit } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-loader.js";
-import { MslCliente } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-cliente.js";
+import { MslCliente, puede, cargarPermisos } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-cliente.js";
 import { dinero } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-tema.js";
 
 const APP_MATRIZ = "matriz";
+// Accion SEG = id del endpoint que abre la consola.
+const ACC_TENANTS = "GET:/api/tenants";
 const estado = { tenants: [], soporte: null }; // soporte = tenant en edición
 
 // helpers cortos
@@ -37,8 +39,9 @@ async function arrancar() {
   // login y sesión viven bajo el tenant reservado
   MslCliente.configurar({ app: APP_MATRIZ });
   if (!MslCliente.token) return pintarLogin();
+  await cargarPermisos();
   try {
-    await cargarTenants(); // prueba token y rol DEV de una vez
+    await cargarTenants(); // prueba token y permiso de una vez
   } catch {
     MslCliente.logout();
     return pintarLogin();
@@ -51,18 +54,18 @@ function pintarLogin() {
     <div class="login-wrap">
       <div class="login-caja">
         <h1><is-icon icon="mdi:view-grid-plus"></is-icon> Muéstralo <span>Matriz</span></h1>
-        <p class="muted">Consola interna del equipo. Solo rol DEV (equipo Muéstralo).</p>
+        <p class="muted">Consola interna del equipo Muéstralo.</p>
         <msl-auth-form></msl-auth-form>
         <p class="msl-error" id="login-error" hidden></p>
       </div>
     </div>`;
-  document.addEventListener("msl-login", (e) => {
-    // solo el equipo DEV entra a la consola matriz
-    const roles = e.detail?.roles ?? [e.detail?.rol];
-    if (!roles.includes("DEV")) {
+  document.addEventListener("msl-login", async () => {
+    // El login trae el mapa de permisos: manda el permiso, no el nombre del rol.
+    await cargarPermisos();
+    if (!puede(ACC_TENANTS)) {
       MslCliente.logout();
       const err = $("#login-error");
-      err.textContent = "esta consola es solo para el equipo Muéstralo (DEV)";
+      err.textContent = "esta cuenta no tiene acceso a la consola matriz";
       err.hidden = false;
       return;
     }
