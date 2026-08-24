@@ -1,8 +1,8 @@
 // Consola matriz de Muéstralo: tenants, métricas globales y cobros.
-// Solo rol "matriz". Todo el render es dinámico sobre #app.
-import { cargarKit } from "../../app/cdn/msl-loader.js";
-import { MslCliente } from "../../app/cdn/msl-cliente.js";
-import { dinero } from "../../app/cdn/msl-tema.js";
+// Solo rol DEV (equipo Muéstralo). Todo el render es dinámico sobre #app.
+import { cargarKit } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-loader.js";
+import { MslCliente } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-cliente.js";
+import { dinero } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-tema.js";
 
 const APP_MATRIZ = "matriz";
 const estado = { tenants: [], soporte: null }; // soporte = tenant en edición
@@ -38,7 +38,7 @@ async function arrancar() {
   MslCliente.configurar({ app: APP_MATRIZ });
   if (!MslCliente.token) return pintarLogin();
   try {
-    await cargarTenants(); // prueba token + rol matriz de una vez
+    await cargarTenants(); // prueba token y rol DEV de una vez
   } catch {
     MslCliente.logout();
     return pintarLogin();
@@ -51,17 +51,18 @@ function pintarLogin() {
     <div class="login-wrap">
       <div class="login-caja">
         <h1><is-icon icon="mdi:view-grid-plus"></is-icon> Muéstralo <span>Matriz</span></h1>
-        <p class="muted">Consola interna del equipo. Solo rol matriz.</p>
+        <p class="muted">Consola interna del equipo. Solo rol DEV (equipo Muéstralo).</p>
         <msl-auth-form></msl-auth-form>
         <p class="msl-error" id="login-error" hidden></p>
       </div>
     </div>`;
   document.addEventListener("msl-login", (e) => {
-    // sin rol matriz no entra
-    if (e.detail?.rol !== "matriz") {
+    // solo el equipo DEV entra a la consola matriz
+    const roles = e.detail?.roles ?? [e.detail?.rol];
+    if (!roles.includes("DEV")) {
       MslCliente.logout();
       const err = $("#login-error");
-      err.textContent = "esta consola es solo para rol matriz";
+      err.textContent = "esta consola es solo para el equipo Muéstralo (DEV)";
       err.hidden = false;
       return;
     }
