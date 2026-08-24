@@ -85,11 +85,9 @@ export class DbController {
     return (filas ?? []).map((f) => new this.pojoClass(f));
   }
 
-  /**
-   * Listado con body de filtro (QUERY). spec declara eq/sort/search/distinct.
-   * from/select permiten joins y agregados; mapRow transforma cada fila.
-   * baseBinds: valores de las cláusulas baseWhere del spec, en orden.
-   */
+  // Listado con body de filtro (QUERY). spec declara eq/sort/search/distinct.
+  // from/select admiten joins y agregados. mapRow transforma fila.
+  // baseBinds: valores de baseWhere del spec, en orden.
   async list(
     body: unknown,
     spec: ListQuerySpec,

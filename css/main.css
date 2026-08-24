@@ -104,30 +104,9 @@ body {
 
 /* navegación por tabs */
 .tabs {
-  display: flex;
-  gap: 4px;
+  display: block;
   padding: 8px 20px 0;
   border-bottom: 1px solid var(--is-border);
-}
-
-.tabs button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--is-text-dim);
-  padding: 10px 14px;
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.tabs button:hover { color: var(--is-text); }
-
-.tabs button.activo {
-  color: var(--is-accent);
-  border-bottom-color: var(--is-accent);
 }
 
 /* contenedor de vista */
@@ -294,25 +273,6 @@ tbody tr:hover { background: var(--is-brand-soft); }
   flex-direction: column;
   gap: 12px;
 }
-
-.form label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.88rem;
-  color: var(--is-text-dim);
-}
-
-.form input, .form textarea {
-  background: var(--is-bg);
-  border: 1px solid var(--is-border);
-  border-radius: var(--radio);
-  color: var(--is-text);
-  padding: 8px 10px;
-  font: inherit;
-}
-
-.form textarea { font-family: ui-monospace, monospace; font-size: 0.82rem; }
 
 .form-acciones {
   display: flex;

@@ -34,10 +34,8 @@ const mix = (color: string, pct: number, con: string) =>
 // Superficie teñida: el mismo tono de marca con la croma bajada.
 const surfaceVar = (id: string) => `--is-${id}-surface`;
 
-/**
- * CSS completo de una paleta: tokens de marca + superficies dark y light.
- * `scope` permite emitirla bajo :root además del atributo (paleta por defecto).
- */
+// CSS de paleta: tokens marca + superficies dark y light.
+// asDefault emite tambien bajo :root, para paleta por defecto.
 export function paletteCss(p: BrandPalette, opts: { asDefault?: boolean } = {}): string {
   const id = p.value.replace(/[^a-z0-9-]/gi, "");
   const c = p.accent;

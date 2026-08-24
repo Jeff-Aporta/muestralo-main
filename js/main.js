@@ -98,27 +98,21 @@ function pintarConsola() {
         <is-button variant="text" id="btn-salir"><is-icon icon="mdi:logout"></is-icon> Salir</is-button>
       </div>
     </header>
-    <nav class="tabs">
-      <button data-tab="tenants"><is-icon icon="mdi:domain"></is-icon> Tenants</button>
-      <button data-tab="metricas"><is-icon icon="mdi:chart-box"></is-icon> Métricas</button>
-      <button data-tab="cobros"><is-icon icon="mdi:cash-clock"></is-icon> Cobros</button>
-    </nav>
+    <is-tab-group class="tabs" id="mtz-tabs" active="tenants">
+      <is-tab slot="nav" panel="tenants"><is-icon icon="mdi:domain"></is-icon> Tenants</is-tab>
+      <is-tab slot="nav" panel="metricas"><is-icon icon="mdi:chart-box"></is-icon> Métricas</is-tab>
+      <is-tab slot="nav" panel="cobros"><is-icon icon="mdi:cash-clock"></is-icon> Cobros</is-tab>
+    </is-tab-group>
     <main id="vista"></main>
     <div class="modal" id="modal" hidden></div>`;
-  // Solo claro/oscuro: la consola no toma la paleta de ningún tenant.
   montarControlesTema($("#mtz-tema"), []);
   $("#btn-salir").onclick = () => { MslCliente.logout(); arrancar(); };
-  for (const b of document.querySelectorAll(".tabs button")) {
-    b.onclick = () => ir(b.dataset.tab);
-  }
+  $("#mtz-tabs").addEventListener("is-tab-show", (e) => ir(e.detail.name));
   ir("tenants");
 }
 
 // marca qué tab está activo y pinta su vista
 async function ir(tab) {
-  for (const b of document.querySelectorAll(".tabs button")) {
-    b.classList.toggle("activo", b.dataset.tab === tab);
-  }
   $("#vista").innerHTML = `<div class="cargando"><is-spinner></is-spinner></div>`;
   try {
     if (tab === "tenants") await vistaTenants();
@@ -188,12 +182,13 @@ function abrirNuevoTenant() {
   abrirModal(`
     <h3><is-icon icon="mdi:plus"></is-icon> Nuevo tenant</h3>
     <form id="form-tenant" class="form">
-      <label>App (slug) <input name="app" required pattern="[a-z0-9-]+" placeholder="tienda-x"></label>
-      <label>Nombre <input name="nombre" required placeholder="Tienda X"></label>
-      <label>WhatsApp soporte <input name="whatsapp_soporte" placeholder="573001112233"></label>
-      <label>DNS personalizado <input name="dns_personalizado" placeholder="www.tiendax.com"></label>
-      <label>Vigencia suscripción <input name="vigencia_suscripcion" type="date"></label>
-      <label>Plantilla <input name="plantilla_activa" value="catalogo"></label>
+      <is-input name="app" label="App (slug)" required placeholder="tienda-x"
+        hint="solo minúsculas, números y guiones"></is-input>
+      <is-input name="nombre" label="Nombre" required placeholder="Tienda X"></is-input>
+      <is-input name="whatsapp_soporte" type="tel" label="WhatsApp soporte" placeholder="573001112233"></is-input>
+      <is-input name="dns_personalizado" label="DNS personalizado" placeholder="www.tiendax.com"></is-input>
+      <is-input name="vigencia_suscripcion" type="date" label="Vigencia suscripción"></is-input>
+      <is-input name="plantilla_activa" label="Plantilla" value="catalogo"></is-input>
       <p class="msl-error" hidden></p>
       <div class="form-acciones">
         <is-button type="submit"><is-icon icon="mdi:check"></is-icon> Crear</is-button>
@@ -205,8 +200,14 @@ function abrirNuevoTenant() {
   form.onsubmit = async (e) => {
     e.preventDefault();
     err.hidden = true;
+    const app = form.app.value.trim();
+    if (!/^[a-z0-9-]+$/.test(app)) {
+      err.textContent = "El slug solo admite minúsculas, números y guiones.";
+      err.hidden = false;
+      return;
+    }
     const datos = {
-      app: form.app.value.trim(),
+      app,
       nombre: form.nombre.value.trim(),
       whatsapp_soporte: form.whatsapp_soporte.value.trim() || null,
       dns_personalizado: form.dns_personalizado.value.trim() || null,
@@ -236,14 +237,19 @@ async function abrirSoporte(app) {
     abrirModal(`
       <h3><is-icon icon="mdi:lifebuoy"></is-icon> Soporte: ${esc(app)}</h3>
       <form id="form-soporte" class="form">
-        <label>Nombre <input name="nombre" required value="${esc(cfg.nombre)}"></label>
-        <label>WhatsApp soporte <input name="whatsapp_soporte" value="${esc(cfg.whatsapp_soporte || "")}"></label>
-        <label>DNS personalizado <input name="dns_personalizado" value="${esc(cfg.dns_personalizado || "")}"></label>
-        <label>Vigencia suscripción <input name="vigencia_suscripcion" type="date"
-          value="${esc(String(cfg.vigencia_suscripcion || "").slice(0, 10))}"></label>
-        <label>Plantilla <input name="plantilla_activa" value="${esc(cfg.plantilla_activa || "catalogo")}"></label>
-        <label>css_vars (JSON) <textarea name="css_vars" rows="4">${esc(JSON.stringify(cfg.css_vars || {}, null, 2))}</textarea></label>
-        <label>meta (JSON) <textarea name="meta" rows="4">${esc(JSON.stringify(cfg.meta || {}, null, 2))}</textarea></label>
+        <is-input name="nombre" label="Nombre" required value="${esc(cfg.nombre)}"></is-input>
+        <is-input name="whatsapp_soporte" type="tel" label="WhatsApp soporte"
+          value="${esc(cfg.whatsapp_soporte || "")}"></is-input>
+        <is-input name="dns_personalizado" label="DNS personalizado"
+          value="${esc(cfg.dns_personalizado || "")}"></is-input>
+        <is-input name="vigencia_suscripcion" type="date" label="Vigencia suscripción"
+          value="${esc(String(cfg.vigencia_suscripcion || "").slice(0, 10))}"></is-input>
+        <is-input name="plantilla_activa" label="Plantilla"
+          value="${esc(cfg.plantilla_activa || "catalogo")}"></is-input>
+        <is-textarea name="css_vars" label="css_vars (JSON)" rows="4"
+          value="${esc(JSON.stringify(cfg.css_vars || {}, null, 2))}"></is-textarea>
+        <is-textarea name="meta" label="meta (JSON)" rows="4"
+          value="${esc(JSON.stringify(cfg.meta || {}, null, 2))}"></is-textarea>
         <p class="msl-error" hidden></p>
         <div class="form-acciones">
           <is-button type="submit"><is-icon icon="mdi:content-save"></is-icon> Guardar</is-button>
