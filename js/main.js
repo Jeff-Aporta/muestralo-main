@@ -1,0 +1,363 @@
+// Consola matriz de Muéstralo: tenants, métricas globales y cobros.
+// Solo rol "matriz". Todo el render es dinámico sobre #app.
+import { cargarKit } from "../../app/cdn/msl-loader.js";
+import { MslCliente } from "../../app/cdn/msl-cliente.js";
+import { dinero } from "../../app/cdn/msl-tema.js";
+
+const APP_MATRIZ = "matriz";
+const estado = { tenants: [], soporte: null }; // soporte = tenant en edición
+
+// helpers cortos
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// toast propio de error/aviso
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.hidden = true; }, 4000);
+}
+
+// semáforo de vigencia: vencido / por vencer <30d / vigente
+function vigencia(fecha) {
+  if (!fecha) return { clase: "neutro", texto: "sin fecha" };
+  const dias = Math.ceil((new Date(fecha) - Date.now()) / 86400000);
+  if (dias < 0) return { clase: "rojo", texto: "vencido" };
+  if (dias < 30) return { clase: "ambar", texto: `vence en ${dias}d` };
+  return { clase: "verde", texto: "vigente" };
+}
+
+// ------------------------------------------------------------ sesión
+
+async function arrancar() {
+  await cargarKit();
+  // login y sesión viven bajo el tenant reservado
+  MslCliente.configurar({ app: APP_MATRIZ });
+  if (!MslCliente.token) return pintarLogin();
+  try {
+    await cargarTenants(); // prueba token + rol matriz de una vez
+  } catch {
+    MslCliente.logout();
+    return pintarLogin();
+  }
+  pintarConsola();
+}
+
+function pintarLogin() {
+  $("#app").innerHTML = `
+    <div class="login-wrap">
+      <div class="login-caja">
+        <h1><is-icon icon="mdi:view-grid-plus"></is-icon> Muéstralo <span>Matriz</span></h1>
+        <p class="muted">Consola interna del equipo. Solo rol matriz.</p>
+        <msl-auth-form></msl-auth-form>
+        <p class="msl-error" id="login-error" hidden></p>
+      </div>
+    </div>`;
+  document.addEventListener("msl-login", (e) => {
+    // sin rol matriz no entra
+    if (e.detail?.rol !== "matriz") {
+      MslCliente.logout();
+      const err = $("#login-error");
+      err.textContent = "esta consola es solo para rol matriz";
+      err.hidden = false;
+      return;
+    }
+    arrancar();
+  });
+}
+
+// ------------------------------------------------------------ consola
+
+function pintarConsola() {
+  $("#app").innerHTML = `
+    <header class="topbar">
+      <div class="marca">
+        <is-icon icon="mdi:view-grid-plus"></is-icon>
+        <strong>Muéstralo Matriz</strong>
+        <span class="chip" id="chip-app">x-app: ${esc(MslCliente.app)}</span>
+      </div>
+      <div class="acciones">
+        <is-button variante="texto" id="btn-salir"><is-icon icon="mdi:logout"></is-icon> Salir</is-button>
+      </div>
+    </header>
+    <nav class="tabs">
+      <button data-tab="tenants"><is-icon icon="mdi:domain"></is-icon> Tenants</button>
+      <button data-tab="metricas"><is-icon icon="mdi:chart-box"></is-icon> Métricas</button>
+      <button data-tab="cobros"><is-icon icon="mdi:cash-clock"></is-icon> Cobros</button>
+    </nav>
+    <main id="vista"></main>
+    <div class="modal" id="modal" hidden></div>`;
+  $("#btn-salir").onclick = () => { MslCliente.logout(); arrancar(); };
+  for (const b of document.querySelectorAll(".tabs button")) {
+    b.onclick = () => ir(b.dataset.tab);
+  }
+  ir("tenants");
+}
+
+// marca qué tab está activo y pinta su vista
+async function ir(tab) {
+  for (const b of document.querySelectorAll(".tabs button")) {
+    b.classList.toggle("activo", b.dataset.tab === tab);
+  }
+  $("#vista").innerHTML = `<div class="cargando"><is-spinner></is-spinner></div>`;
+  try {
+    if (tab === "tenants") await vistaTenants();
+    if (tab === "metricas") await vistaMetricas();
+    if (tab === "cobros") await vistaCobros();
+  } catch (e) {
+    $("#vista").innerHTML = `<p class="msl-error">${esc(e.message)}</p>`;
+  }
+}
+
+async function cargarTenants() {
+  estado.tenants = await MslCliente.tenants();
+}
+
+// ------------------------------------------------------------ tenants
+
+async function vistaTenants() {
+  await cargarTenants();
+  const filas = estado.tenants.map((t) => {
+    const v = vigencia(t.vigencia_suscripcion);
+    return `<tr>
+      <td><strong>${esc(t.app)}</strong></td>
+      <td>${esc(t.nombre)}</td>
+      <td>${esc(t.dns_personalizado || "—")}</td>
+      <td>${esc(t.whatsapp_soporte || "—")}</td>
+      <td><span class="semaforo ${v.clase}">${v.texto}</span></td>
+      <td>${esc(t.plantilla_activa)}</td>
+      <td><is-button variante="texto" data-soporte="${esc(t.app)}">
+        <is-icon icon="mdi:lifebuoy"></is-icon> Soporte</is-button></td>
+    </tr>`;
+  }).join("");
+  $("#vista").innerHTML = `
+    <section class="panel">
+      <div class="panel-head">
+        <h2><is-icon icon="mdi:domain"></is-icon> Tenants (${estado.tenants.length})</h2>
+        <is-button id="btn-nuevo"><is-icon icon="mdi:plus"></is-icon> Nuevo tenant</is-button>
+      </div>
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr>
+            <th>App</th><th>Nombre</th><th>DNS</th><th>WhatsApp</th>
+            <th>Vigencia</th><th>Plantilla</th><th></th>
+          </tr></thead>
+          <tbody>${filas || `<tr><td colspan="7" class="muted">sin tenants</td></tr>`}</tbody>
+        </table>
+      </div>
+    </section>`;
+  $("#btn-nuevo").onclick = abrirNuevoTenant;
+  for (const b of document.querySelectorAll("[data-soporte]")) {
+    b.onclick = () => abrirSoporte(b.dataset.soporte);
+  }
+}
+
+// form alta de tenant en modal
+function abrirNuevoTenant() {
+  abrirModal(`
+    <h3><is-icon icon="mdi:plus"></is-icon> Nuevo tenant</h3>
+    <form id="form-tenant" class="form">
+      <label>App (slug) <input name="app" required pattern="[a-z0-9-]+" placeholder="tienda-x"></label>
+      <label>Nombre <input name="nombre" required placeholder="Tienda X"></label>
+      <label>WhatsApp soporte <input name="whatsapp_soporte" placeholder="573001112233"></label>
+      <label>DNS personalizado <input name="dns_personalizado" placeholder="www.tiendax.com"></label>
+      <label>Vigencia suscripción <input name="vigencia_suscripcion" type="date"></label>
+      <label>Plantilla <input name="plantilla_activa" value="catalogo"></label>
+      <p class="msl-error" hidden></p>
+      <div class="form-acciones">
+        <is-button type="submit"><is-icon icon="mdi:check"></is-icon> Crear</is-button>
+        <is-button type="button" variante="texto" data-cerrar>Cancelar</is-button>
+      </div>
+    </form>`);
+  const form = $("#form-tenant");
+  const err = form.querySelector(".msl-error");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    err.hidden = true;
+    const datos = {
+      app: form.app.value.trim(),
+      nombre: form.nombre.value.trim(),
+      whatsapp_soporte: form.whatsapp_soporte.value.trim() || null,
+      dns_personalizado: form.dns_personalizado.value.trim() || null,
+      vigencia_suscripcion: form.vigencia_suscripcion.value || null,
+      plantilla_activa: form.plantilla_activa.value.trim() || "catalogo",
+    };
+    try {
+      await MslCliente.crearTenant(datos);
+      cerrarModal();
+      toast(`tenant ${datos.app} creado`);
+      vistaTenants();
+    } catch (ex) {
+      err.textContent = ex.message;
+      err.hidden = false;
+    }
+  };
+}
+
+// modo soporte: edita config del tenant con su propio x-app
+async function abrirSoporte(app) {
+  try {
+    MslCliente.configurar({ app });
+    const cfg = await MslCliente.config();
+    estado.soporte = app;
+    const chip = $("#chip-app");
+    if (chip) chip.textContent = `x-app: ${app} (soporte)`;
+    abrirModal(`
+      <h3><is-icon icon="mdi:lifebuoy"></is-icon> Soporte: ${esc(app)}</h3>
+      <form id="form-soporte" class="form">
+        <label>Nombre <input name="nombre" required value="${esc(cfg.nombre)}"></label>
+        <label>WhatsApp soporte <input name="whatsapp_soporte" value="${esc(cfg.whatsapp_soporte || "")}"></label>
+        <label>DNS personalizado <input name="dns_personalizado" value="${esc(cfg.dns_personalizado || "")}"></label>
+        <label>Vigencia suscripción <input name="vigencia_suscripcion" type="date"
+          value="${esc(String(cfg.vigencia_suscripcion || "").slice(0, 10))}"></label>
+        <label>Plantilla <input name="plantilla_activa" value="${esc(cfg.plantilla_activa || "catalogo")}"></label>
+        <label>css_vars (JSON) <textarea name="css_vars" rows="4">${esc(JSON.stringify(cfg.css_vars || {}, null, 2))}</textarea></label>
+        <label>meta (JSON) <textarea name="meta" rows="4">${esc(JSON.stringify(cfg.meta || {}, null, 2))}</textarea></label>
+        <p class="msl-error" hidden></p>
+        <div class="form-acciones">
+          <is-button type="submit"><is-icon icon="mdi:content-save"></is-icon> Guardar</is-button>
+          <is-button type="button" variante="texto" id="btn-volver">
+            <is-icon icon="mdi:arrow-left"></is-icon> Volver a matriz</is-button>
+        </div>
+      </form>`);
+    $("#btn-volver").onclick = volverAMatriz;
+    const form = $("#form-soporte");
+    const err = form.querySelector(".msl-error");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      err.hidden = true;
+      let css_vars, meta;
+      try {
+        css_vars = JSON.parse(form.css_vars.value || "{}");
+        meta = JSON.parse(form.meta.value || "{}");
+      } catch {
+        err.textContent = "JSON inválido en css_vars o meta";
+        err.hidden = false;
+        return;
+      }
+      try {
+        await MslCliente.guardarConfig({
+          nombre: form.nombre.value.trim(),
+          whatsapp_soporte: form.whatsapp_soporte.value.trim() || null,
+          dns_personalizado: form.dns_personalizado.value.trim() || null,
+          vigencia_suscripcion: form.vigencia_suscripcion.value || null,
+          plantilla_activa: form.plantilla_activa.value.trim() || "catalogo",
+          css_vars, meta,
+        });
+        toast(`config de ${app} guardada`);
+        volverAMatriz();
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.hidden = false;
+      }
+    };
+  } catch (e) {
+    volverAMatriz(false);
+    toast(e.message);
+  }
+}
+
+// restaura el tenant reservado y cierra el modal
+function volverAMatriz(cerrar = true) {
+  estado.soporte = null;
+  MslCliente.configurar({ app: APP_MATRIZ });
+  const chip = $("#chip-app");
+  if (chip) chip.textContent = `x-app: ${APP_MATRIZ}`;
+  if (cerrar) cerrarModal();
+}
+
+// ------------------------------------------------------------ métricas
+
+async function vistaMetricas() {
+  const m = await MslCliente.metricas();
+  const canales = Object.entries(m.conversion || {}).map(([canal, n]) =>
+    `<li><span class="chip">${esc(canal)}</span><strong>${n}</strong></li>`).join("");
+  const top = (m.productos_top || []).map((p, i) =>
+    `<tr><td>${i + 1}</td><td>#${esc(p.producto_id)}</td><td>${esc(p.peso)}</td><td>${esc(p.eventos)}</td></tr>`).join("");
+  $("#vista").innerHTML = `
+    <section class="grid-metricas">
+      <msl-metrica-card icono="mdi:cash-multiple" etiqueta="Ingresos globales"
+        valor="${dinero(m.ingresos_centavos)}"></msl-metrica-card>
+      <msl-metrica-card icono="mdi:package-variant" etiqueta="Pedidos totales"
+        valor="${m.pedidos?.total ?? 0}"></msl-metrica-card>
+      <msl-metrica-card icono="mdi:clock-alert" etiqueta="Pedidos pendientes"
+        valor="${m.pedidos?.pendientes ?? 0}"></msl-metrica-card>
+      <msl-metrica-card icono="mdi:account-group" etiqueta="Usuarios"
+        valor="${m.usuarios ?? 0}"></msl-metrica-card>
+      <msl-metrica-card icono="mdi:eye" etiqueta="Visitas"
+        valor="${m.visitas ?? 0}"></msl-metrica-card>
+    </section>
+    <div class="dos-col">
+      <section class="panel">
+        <h2><is-icon icon="mdi:swap-horizontal"></is-icon> Conversión por canal</h2>
+        <ul class="lista-canales">${canales || `<li class="muted">sin pedidos</li>`}</ul>
+      </section>
+      <section class="panel">
+        <h2><is-icon icon="mdi:trophy"></is-icon> Productos top (global)</h2>
+        <div class="tabla-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Producto</th><th>Peso</th><th>Eventos</th></tr></thead>
+            <tbody>${top || `<tr><td colspan="4" class="muted">sin datos</td></tr>`}</tbody>
+          </table>
+        </div>
+      </section>
+    </div>`;
+}
+
+// ------------------------------------------------------------ cobros
+
+async function vistaCobros() {
+  await cargarTenants();
+  // lectura calculada en front: orden por vigencia, urgencia primero
+  const ordenados = [...estado.tenants].sort((a, b) =>
+    new Date(a.vigencia_suscripcion || "9999") - new Date(b.vigencia_suscripcion || "9999"));
+  const filas = ordenados.map((t) => {
+    const v = vigencia(t.vigencia_suscripcion);
+    return `<tr class="fila-${v.clase}">
+      <td><strong>${esc(t.app)}</strong></td>
+      <td>${esc(t.nombre)}</td>
+      <td>${esc(String(t.vigencia_suscripcion || "—").slice(0, 10))}</td>
+      <td><span class="semaforo ${v.clase}">${v.texto}</span></td>
+      <td><is-button variante="texto" data-soporte="${esc(t.app)}">
+        <is-icon icon="mdi:pencil"></is-icon> Editar</is-button></td>
+    </tr>`;
+  }).join("");
+  $("#vista").innerHTML = `
+    <section class="panel">
+      <h2><is-icon icon="mdi:cash-clock"></is-icon> Suscripciones</h2>
+      <p class="muted">Ordenadas por vigencia: primero las más urgentes.</p>
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr><th>App</th><th>Nombre</th><th>Vigencia</th><th>Estado</th><th></th></tr></thead>
+          <tbody>${filas || `<tr><td colspan="5" class="muted">sin tenants</td></tr>`}</tbody>
+        </table>
+      </div>
+    </section>`;
+  for (const b of document.querySelectorAll("[data-soporte]")) {
+    b.onclick = () => abrirSoporte(b.dataset.soporte);
+  }
+}
+
+// ------------------------------------------------------------ modal
+
+function abrirModal(html) {
+  const m = $("#modal");
+  m.innerHTML = `<div class="modal-caja">${html}</div>`;
+  m.hidden = false;
+  m.onclick = (e) => { if (e.target === m) cerrarModal(); };
+  const c = m.querySelector("[data-cerrar]");
+  if (c) c.onclick = cerrarModal;
+}
+
+function cerrarModal() {
+  // si el modal era de soporte, vuelve a matriz al cerrar
+  if (estado.soporte) volverAMatriz(false);
+  const m = $("#modal");
+  m.hidden = true;
+  m.innerHTML = "";
+}
+
+arrancar();
