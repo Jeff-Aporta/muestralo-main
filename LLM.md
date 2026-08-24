@@ -1,0 +1,68 @@
+# LLM.md — muestralo-main
+
+Consola matriz del equipo Muéstralo **y fuente única de los módulos comunes**
+a todas las APIs propias. Si vas a escribir código para cualquier app del
+ecosistema, empieza por aquí: lo que ya existe no se reimplementa.
+
+## Qué vive en este repo
+
+| Ruta | Qué es | Quién lo consume |
+|---|---|---|
+| `cdn/list-filter.ts` | Contrato `ListFilter` del método `QUERY`: parseo y validación estricta (claves extra → error). | Toda API propia |
+| `cdn/list-sql.ts` | `buildListQuery`: filtro → SQL seguro (where, orden, paginación, distinct). | Toda API propia |
+| `cdn/db-core.ts` | `DbPojo` + `DbController` (modelo pojo/controlador por tabla) y helpers `sha256Hex`, `nowIso`, `randomHex`, `parseJsonColumn`. | Toda API propia |
+| `cdn/seg-core.ts` | `SegEngine`: roles y permisos agnósticos + DDL de las tablas `seg_*`. | Toda API con seguridad |
+| `cdn/brand-palette.ts` | Genera una paleta completa de is-webcomponents desde un color de marca. | APIs multi-tenant |
+| `index.html`, `js/main.js`, `css/main.css` | La consola matriz (tenants, métricas globales, cobros, soporte). | — |
+
+## Cómo se consumen los módulos comunes
+
+No hay build ni npm. Son TypeScript servido tal cual:
+
+```
+https://muestralo-api.jeffaporta.workers.dev/cdn/db-core.ts
+https://muestralo-api.jeffaporta.workers.dev/cdn/seg-core.ts
+```
+
+El worker de Muéstralo los publica con `content-type: text/typescript` desde
+espejos en `api/src/cdn/*.ts.txt`. Cada API mantiene además un **pin local** en
+su `vendor/` porque wrangler no resuelve imports `https:` al empaquetar:
+
+```jsonc
+// deno.json de la API consumidora
+"imports": { "@iss/db-core": "./vendor/db-core.ts" }
+```
+
+```toml
+# wrangler.toml de la API consumidora
+[alias]
+"@iss/db-core" = "./vendor/db-core.ts"
+```
+
+**Al tocar un módulo de `cdn/`:** commit aquí → `deno task vendor` en cada API
+consumidora → `deploy`. No editar el `vendor/` de una API: se sobrescribe.
+
+## Reglas para agentes
+
+- **No dupliques.** Antes de escribir un helper de listados, permisos o acceso
+  a D1, mira si ya está en `cdn/`. Si falta algo general, se añade **aquí**, no
+  en la API que lo necesitó primero.
+- **Nomenclatura en inglés** en los módulos de `cdn/` (son del ecosistema);
+  los comentarios van en español, una línea, sin bloques `/* */`.
+- **Tipado fuerte, sin `as`.** Estos módulos son la base de todo: un tipo flojo
+  aquí se propaga a todas las APIs.
+- La consola matriz **no comprueba nombres de rol**: entra quien tenga el
+  permiso SEG `GET:/api/tenants`, según `GET /api/permisos`.
+
+## Consola matriz
+
+Sesión bajo el tenant reservado (`x-app: matriz`). Funciones: alta y edición de
+tenants con semáforo de vigencia, métricas globales (ingresos, pedidos,
+usuarios, conversión WhatsApp vs Wompi), cobros, y soporte por tenant
+conmutando `x-app`. Front estático, vanilla JS, componentes por CDN.
+
+## Ver también
+
+- `muestralo-api/LLM.md` — endpoints, permisos SEG, temas y archivos.
+- `muestralo-app/LLM.md` — kit `msl-*`, molde de sitios y temización.
+- `GET /api/LLM.md` — documentación viva de la API, generada del OpenAPI.

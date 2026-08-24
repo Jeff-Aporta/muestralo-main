@@ -1,37 +1,29 @@
-/* Consola matriz: identidad oscura fija, no depende del tenant */
+/* Consola matriz: layout.
+ *
+ * Sin vocabulario de color propio: usa los tokens --is-* de is-webcomponents.
+ * La consola arranca en oscuro (es una herramienta de monitoreo) pero respeta
+ * el interruptor de tema; los semáforos usan los tokens de estado del kit.
+ * Los estilos de los componentes msl-* viven en msl-kit.css, no aquí.
+ */
 
 :root {
-  --fondo: #0d1117;
-  --panel: #161b22;
-  --borde: #2d333b;
-  --texto: #e6edf3;
-  --muted: #8b949e;
-  --acento: #58a6ff;
-  --verde: #3fb950;
-  --ambar: #d29922;
-  --rojo: #f85149;
-  --radio: 10px;
+  --verde: var(--is-color-success);
+  --ambar: var(--is-color-warning);
+  --rojo: var(--is-color-danger);
+  --radio: var(--is-radius);
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--fondo);
-  color: var(--texto);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--is-bg);
+  color: var(--is-text);
+  font-family: var(--is-sans, system-ui, sans-serif);
 }
 
-.muted { color: var(--muted); }
+.muted { color: var(--is-text-dim); }
 
-.msl-error {
-  color: var(--rojo);
-  background: rgba(248, 81, 73, 0.1);
-  border: 1px solid var(--rojo);
-  border-radius: var(--radio);
-  padding: 8px 12px;
-  margin: 8px 0;
-}
 
 /* login a pantalla completa */
 .login-wrap {
@@ -42,8 +34,8 @@ body {
 }
 
 .login-caja {
-  background: var(--panel);
-  border: 1px solid var(--borde);
+  background: var(--is-bg-elev);
+  border: 1px solid var(--is-border);
   border-radius: var(--radio);
   padding: 32px;
   width: 100%;
@@ -58,7 +50,7 @@ body {
   gap: 8px;
 }
 
-.login-caja h1 span { color: var(--acento); }
+.login-caja h1 span { color: var(--is-accent); }
 
 .login-caja .msl-auth {
   display: flex;
@@ -70,10 +62,10 @@ body {
 .login-caja input {
   width: 100%;
   margin-top: 4px;
-  background: var(--fondo);
-  border: 1px solid var(--borde);
+  background: var(--is-bg);
+  border: 1px solid var(--is-border);
   border-radius: var(--radio);
-  color: var(--texto);
+  color: var(--is-text);
   padding: 8px 10px;
 }
 
@@ -83,8 +75,8 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 12px 20px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--borde);
+  background: var(--is-bg-elev);
+  border-bottom: 1px solid var(--is-border);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -97,15 +89,15 @@ body {
   font-size: 1.05rem;
 }
 
-.marca is-icon { color: var(--acento); }
+.marca is-icon { color: var(--is-accent); }
 
 .chip {
-  background: var(--fondo);
-  border: 1px solid var(--borde);
+  background: var(--is-bg);
+  border: 1px solid var(--is-border);
   border-radius: 999px;
   padding: 2px 10px;
   font-size: 0.78rem;
-  color: var(--muted);
+  color: var(--is-text-dim);
 }
 
 /* navegación por tabs */
@@ -113,7 +105,7 @@ body {
   display: flex;
   gap: 4px;
   padding: 8px 20px 0;
-  border-bottom: 1px solid var(--borde);
+  border-bottom: 1px solid var(--is-border);
 }
 
 .tabs button {
@@ -123,17 +115,17 @@ body {
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
-  color: var(--muted);
+  color: var(--is-text-dim);
   padding: 10px 14px;
   font-size: 0.95rem;
   cursor: pointer;
 }
 
-.tabs button:hover { color: var(--texto); }
+.tabs button:hover { color: var(--is-text); }
 
 .tabs button.activo {
-  color: var(--acento);
-  border-bottom-color: var(--acento);
+  color: var(--is-accent);
+  border-bottom-color: var(--is-accent);
 }
 
 /* contenedor de vista */
@@ -147,8 +139,8 @@ body {
 
 /* paneles y tablas */
 .panel {
-  background: var(--panel);
-  border: 1px solid var(--borde);
+  background: var(--is-bg-elev);
+  border: 1px solid var(--is-border);
   border-radius: var(--radio);
   padding: 16px 20px;
   margin-bottom: 20px;
@@ -162,7 +154,7 @@ body {
   gap: 8px;
 }
 
-.panel h2 is-icon { color: var(--acento); }
+.panel h2 is-icon { color: var(--is-accent); }
 
 .panel-head {
   display: flex;
@@ -183,11 +175,11 @@ table {
 th, td {
   text-align: left;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--borde);
+  border-bottom: 1px solid var(--is-border);
   white-space: nowrap;
 }
 
-th { color: var(--muted); font-weight: 600; }
+th { color: var(--is-text-dim); font-weight: 600; }
 
 tbody tr:hover { background: rgba(88, 166, 255, 0.05); }
 
@@ -199,7 +191,7 @@ tbody tr:hover { background: rgba(88, 166, 255, 0.05); }
   border-radius: 999px;
   padding: 2px 10px;
   font-size: 0.8rem;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--is-border);
 }
 
 .semaforo::before {
@@ -218,8 +210,8 @@ tbody tr:hover { background: rgba(88, 166, 255, 0.05); }
 .semaforo.rojo { color: var(--rojo); }
 .semaforo.rojo::before { background: var(--rojo); }
 
-.semaforo.neutro { color: var(--muted); }
-.semaforo.neutro::before { background: var(--muted); }
+.semaforo.neutro { color: var(--is-text-dim); }
+.semaforo.neutro::before { background: var(--is-text-dim); }
 
 .fila-rojo { background: rgba(248, 81, 73, 0.06); }
 .fila-ambar { background: rgba(210, 153, 34, 0.06); }
@@ -232,23 +224,8 @@ tbody tr:hover { background: rgba(88, 166, 255, 0.05); }
   margin-bottom: 20px;
 }
 
-msl-metrica-card .msl-metrica {
-  background: var(--panel);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
 
-msl-metrica-card .msl-metrica is-icon {
-  color: var(--acento);
-  font-size: 1.3rem;
-}
 
-msl-metrica-card .msl-metrica strong { font-size: 1.4rem; }
-msl-metrica-card .msl-metrica small { color: var(--muted); }
 
 .dos-col {
   display: grid;
@@ -273,7 +250,7 @@ msl-metrica-card .msl-metrica small { color: var(--muted); }
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--is-border);
   border-radius: var(--radio);
   padding: 8px 12px;
 }
@@ -290,8 +267,8 @@ msl-metrica-card .msl-metrica small { color: var(--muted); }
 }
 
 .modal-caja {
-  background: var(--panel);
-  border: 1px solid var(--borde);
+  background: var(--is-bg-elev);
+  border: 1px solid var(--is-border);
   border-radius: var(--radio);
   padding: 24px;
   width: 100%;
@@ -307,7 +284,7 @@ msl-metrica-card .msl-metrica small { color: var(--muted); }
   gap: 8px;
 }
 
-.modal-caja h3 is-icon { color: var(--acento); }
+.modal-caja h3 is-icon { color: var(--is-accent); }
 
 /* formularios */
 .form {
@@ -321,14 +298,14 @@ msl-metrica-card .msl-metrica small { color: var(--muted); }
   flex-direction: column;
   gap: 4px;
   font-size: 0.88rem;
-  color: var(--muted);
+  color: var(--is-text-dim);
 }
 
 .form input, .form textarea {
-  background: var(--fondo);
-  border: 1px solid var(--borde);
+  background: var(--is-bg);
+  border: 1px solid var(--is-border);
   border-radius: var(--radio);
-  color: var(--texto);
+  color: var(--is-text);
   padding: 8px 10px;
   font: inherit;
 }
@@ -348,10 +325,10 @@ msl-metrica-card .msl-metrica small { color: var(--muted); }
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--panel);
-  border: 1px solid var(--acento);
+  background: var(--is-bg-elev);
+  border: 1px solid var(--is-accent);
   border-radius: var(--radio);
-  color: var(--texto);
+  color: var(--is-text);
   padding: 10px 18px;
   z-index: 200;
 }

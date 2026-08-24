@@ -2,7 +2,7 @@
 // Entra quien tenga el permiso SEG del listado de tenants: sin roles quemados.
 import { cargarKit } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-loader.js";
 import { MslCliente, puede, cargarPermisos } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-cliente.js";
-import { dinero } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-tema.js";
+import { dinero, aplicarTemaClaroOscuro, temaInicial, montarControlesTema } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-tema.js";
 
 const APP_MATRIZ = "matriz";
 // Accion SEG = id del endpoint que abre la consola.
@@ -36,6 +36,8 @@ function vigencia(fecha) {
 
 async function arrancar() {
   await cargarKit();
+  // La consola es herramienta de monitoreo: arranca oscura salvo preferencia.
+  aplicarTemaClaroOscuro(localStorage.getItem("msl.tema") || "dark");
   // login y sesión viven bajo el tenant reservado
   MslCliente.configurar({ app: APP_MATRIZ });
   if (!MslCliente.token) return pintarLogin();
@@ -84,7 +86,8 @@ function pintarConsola() {
         <span class="chip" id="chip-app">x-app: ${esc(MslCliente.app)}</span>
       </div>
       <div class="acciones">
-        <is-button variante="texto" id="btn-salir"><is-icon icon="mdi:logout"></is-icon> Salir</is-button>
+        <div id="mtz-tema"></div>
+        <is-button variant="text" id="btn-salir"><is-icon icon="mdi:logout"></is-icon> Salir</is-button>
       </div>
     </header>
     <nav class="tabs">
@@ -94,6 +97,8 @@ function pintarConsola() {
     </nav>
     <main id="vista"></main>
     <div class="modal" id="modal" hidden></div>`;
+  // Solo claro/oscuro: la consola no toma la paleta de ningún tenant.
+  montarControlesTema($("#mtz-tema"), []);
   $("#btn-salir").onclick = () => { MslCliente.logout(); arrancar(); };
   for (const b of document.querySelectorAll(".tabs button")) {
     b.onclick = () => ir(b.dataset.tab);
@@ -133,7 +138,7 @@ async function vistaTenants() {
       <td>${esc(t.whatsapp_soporte || "—")}</td>
       <td><span class="semaforo ${v.clase}">${v.texto}</span></td>
       <td>${esc(t.plantilla_activa)}</td>
-      <td><is-button variante="texto" data-soporte="${esc(t.app)}">
+      <td><is-button variant="text" data-soporte="${esc(t.app)}">
         <is-icon icon="mdi:lifebuoy"></is-icon> Soporte</is-button></td>
     </tr>`;
   }).join("");
@@ -173,7 +178,7 @@ function abrirNuevoTenant() {
       <p class="msl-error" hidden></p>
       <div class="form-acciones">
         <is-button type="submit"><is-icon icon="mdi:check"></is-icon> Crear</is-button>
-        <is-button type="button" variante="texto" data-cerrar>Cancelar</is-button>
+        <is-button type="button" variant="text" data-cerrar>Cancelar</is-button>
       </div>
     </form>`);
   const form = $("#form-tenant");
@@ -223,7 +228,7 @@ async function abrirSoporte(app) {
         <p class="msl-error" hidden></p>
         <div class="form-acciones">
           <is-button type="submit"><is-icon icon="mdi:content-save"></is-icon> Guardar</is-button>
-          <is-button type="button" variante="texto" id="btn-volver">
+          <is-button type="button" variant="text" id="btn-volver">
             <is-icon icon="mdi:arrow-left"></is-icon> Volver a matriz</is-button>
         </div>
       </form>`);
@@ -325,7 +330,7 @@ async function vistaCobros() {
       <td>${esc(t.nombre)}</td>
       <td>${esc(String(t.vigencia_suscripcion || "—").slice(0, 10))}</td>
       <td><span class="semaforo ${v.clase}">${v.texto}</span></td>
-      <td><is-button variante="texto" data-soporte="${esc(t.app)}">
+      <td><is-button variant="text" data-soporte="${esc(t.app)}">
         <is-icon icon="mdi:pencil"></is-icon> Editar</is-button></td>
     </tr>`;
   }).join("");
