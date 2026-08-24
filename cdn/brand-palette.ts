@@ -15,7 +15,7 @@ export interface BrandPalette {
   label: string;
   // color de marca; cualquier color CSS válido
   accent: string;
-  // texto de marca sobre fondo oscuro (debe contrastar); opcional
+  // texto de marca en tema oscuro (en claro se deriva oscureciendo); opcional
   brandText?: string;
   // color del logo sobre el chip de marca; opcional
   logoFg?: string;
@@ -63,7 +63,6 @@ export function paletteCss(p: BrandPalette, opts: { asDefault?: boolean } = {}):
   --is-accent-bg: ${mix(c, 12, "transparent")};
   --is-brand-soft: ${mix(c, 18, "transparent")};
   --is-brand-soft-active: ${mix(c, 28, "transparent")};
-  --is-brand-text: ${p.brandText ?? mix(c, 62, "white")};
   --is-focus: ${c};
   --is-logo-bg: ${c};
   --is-logo-fg: ${p.logoFg ?? "#fff"};
@@ -74,6 +73,8 @@ export function paletteCss(p: BrandPalette, opts: { asDefault?: boolean } = {}):
 
 ${dark} {
   ${sv}: oklch(from ${c} l calc(c * 0.25) h);
+  /* Texto de marca aclarado: legible sobre fondo oscuro. */
+  --is-brand-text: ${p.brandText ?? mix(c, 62, "white")};
   --is-bg: ${mix(`var(${sv})`, t(5), "#0a0e14")};
   --is-bg-soft: ${mix(`var(${sv})`, t(6), "#121820")};
   --is-bg-elev: ${mix(`var(${sv})`, t(7), "#18202a")};
@@ -89,6 +90,8 @@ ${dark} {
 
 ${light} {
   ${sv}: oklch(from ${c} l calc(c * 0.25) h);
+  /* En claro el texto de marca se OSCURECE; el tinte claro no contrasta. */
+  --is-brand-text: ${mix(c, 82, "black")};
   --is-bg: #fff;
   --is-bg-soft: ${mix(`var(${sv})`, t(4), "#f6f8fa")};
   --is-bg-elev: #fff;
