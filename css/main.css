@@ -42,6 +42,8 @@ body {
   max-width: 380px;
 }
 
+.mtz-tema-bar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+
 .login-caja h1 {
   margin: 0 0 4px;
   font-size: 1.4rem;
@@ -181,7 +183,7 @@ th, td {
 
 th { color: var(--is-text-dim); font-weight: 600; }
 
-tbody tr:hover { background: rgba(88, 166, 255, 0.05); }
+tbody tr:hover { background: var(--is-brand-soft); }
 
 /* semáforo de vigencia */
 .semaforo {
@@ -213,8 +215,8 @@ tbody tr:hover { background: rgba(88, 166, 255, 0.05); }
 .semaforo.neutro { color: var(--is-text-dim); }
 .semaforo.neutro::before { background: var(--is-text-dim); }
 
-.fila-rojo { background: rgba(248, 81, 73, 0.06); }
-.fila-ambar { background: rgba(210, 153, 34, 0.06); }
+.fila-rojo { background: var(--is-danger-soft); }
+.fila-ambar { background: var(--is-warning-soft); }
 
 /* métricas */
 .grid-metricas {

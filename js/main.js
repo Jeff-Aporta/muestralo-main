@@ -1,8 +1,9 @@
 // Consola matriz de Muéstralo: tenants, métricas globales y cobros.
 // Entra quien tenga el permiso SEG del listado de tenants: sin roles quemados.
-import { cargarKit } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-loader.js";
-import { MslCliente, puede, cargarPermisos } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-cliente.js";
-import { dinero, aplicarTemaClaroOscuro, temaInicial, montarControlesTema } from "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn/msl-tema.js";
+const KIT = String(window.MSL_CDN || "https://cdn.jsdelivr.net/gh/Jeff-Aporta/muestralo-app@main/cdn").replace(/\/+$/, "");
+const { cargarKit } = await import(`${KIT}/msl-loader.js`);
+const { MslCliente, puede, cargarPermisos } = await import(`${KIT}/msl-cliente.js`);
+const { dinero, aplicarTemaClaroOscuro, temaInicial, montarControlesTema } = await import(`${KIT}/msl-tema.js`);
 
 const APP_MATRIZ = "matriz";
 // Accion SEG = id del endpoint que abre la consola.
@@ -14,13 +15,18 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-// toast propio de error/aviso
+// aviso vía <is-toast> del kit
 function toast(msg) {
-  const t = $("#toast");
-  t.textContent = msg;
-  t.hidden = false;
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => { t.hidden = true; }, 4000);
+  let t = document.querySelector("is-toast");
+  if (!t) {
+    t = document.createElement("is-toast");
+    document.body.append(t);
+  }
+  if (typeof t.create === "function") t.create(msg);
+  else {
+    t.textContent = msg;
+    t.hidden = false;
+  }
 }
 
 // semáforo de vigencia: vencido / por vencer <30d / vigente
@@ -55,12 +61,14 @@ function pintarLogin() {
   $("#app").innerHTML = `
     <div class="login-wrap">
       <div class="login-caja">
+        <div id="mtz-tema" class="mtz-tema-bar"></div>
         <h1><is-icon icon="mdi:view-grid-plus"></is-icon> Muéstralo <span>Matriz</span></h1>
         <p class="muted">Consola interna del equipo Muéstralo.</p>
         <msl-auth-form></msl-auth-form>
         <p class="msl-error" id="login-error" hidden></p>
       </div>
     </div>`;
+  montarControlesTema($("#mtz-tema"), []);
   document.addEventListener("msl-login", async () => {
     // El login trae el mapa de permisos: manda el permiso, no el nombre del rol.
     await cargarPermisos();
@@ -121,14 +129,25 @@ async function ir(tab) {
   }
 }
 
-async function cargarTenants() {
-  estado.tenants = await MslCliente.tenants();
+// Trae tenants con caché. `alCambiar` se llama solo si la red trajo algo
+// distinto de lo ya pintado, para no rehacer la tabla por gusto.
+async function cargarTenants(alCambiar) {
+  await MslCliente.tenants.vivo(undefined, (datos, { origen }) => {
+    estado.tenants = datos;
+    if (origen === "red" && alCambiar) alCambiar();
+  });
 }
 
 // ------------------------------------------------------------ tenants
 
 async function vistaTenants() {
-  await cargarTenants();
+  // Pinta con lo cacheado; si la red trae novedades, repinta con los nuevos
+  // datos (no vuelve a pedirlos: sería una recarga en cadena).
+  await cargarTenants(pintarTenants);
+  pintarTenants();
+}
+
+function pintarTenants() {
   const filas = estado.tenants.map((t) => {
     const v = vigencia(t.vigencia_suscripcion);
     return `<tr>
@@ -281,7 +300,7 @@ function volverAMatriz(cerrar = true) {
 // ------------------------------------------------------------ métricas
 
 async function vistaMetricas() {
-  const m = await MslCliente.metricas();
+  await MslCliente.metricas.vivo({}, (m) => {
   const canales = Object.entries(m.conversion || {}).map(([canal, n]) =>
     `<li><span class="chip">${esc(canal)}</span><strong>${n}</strong></li>`).join("");
   const top = (m.productos_top || []).map((p, i) =>
@@ -314,6 +333,7 @@ async function vistaMetricas() {
         </div>
       </section>
     </div>`;
+  });
 }
 
 // ------------------------------------------------------------ cobros

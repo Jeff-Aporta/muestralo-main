@@ -1,17 +1,18 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark" data-palette="contapyme" class="theme-dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Muéstralo · Consola Matriz</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/dist/cdn/is-base.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/dist/cdn/palettes.min.css">
+  <link data-is-css="base" rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/dist/cdn/is-base.min.css">
+  <link data-is-css="paletas" rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Jeff-Aporta/is-webcomponents@main/dist/cdn/palettes.min.css">
   <link rel="stylesheet" href="css/main.css">
+  <script>window.MSL_CDN = new URL("../app/cdn/", location.href).href.replace(/\/+$/, "");</script>
+  <script src="../app/cdn/msl-boot.js"></script>
 </head>
 <body>
-  <!-- shell mínimo: todo el render vive en js/main.js -->
   <div id="app"></div>
-  <div id="toast" hidden></div>
+  <is-toast></is-toast>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
