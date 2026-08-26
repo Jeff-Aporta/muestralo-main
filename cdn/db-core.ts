@@ -138,6 +138,36 @@ export async function sha256Hex(text: string): Promise<string> {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// BLOB de D1 → Float32Array. D1 devuelve los BLOB como array de bytes, no como
+// ArrayBuffer: tratarlos solo como ArrayBuffer descarta todo vector en silencio.
+export function float32Desde(
+  blob: ArrayBuffer | number[] | Uint8Array | null | undefined,
+): Float32Array | null {
+  if (!blob) return null;
+  if (blob instanceof Float32Array) return blob;
+  if (Array.isArray(blob)) {
+    return blob.length ? new Float32Array(new Uint8Array(blob).buffer) : null;
+  }
+  if (blob instanceof Uint8Array) {
+    if (!blob.byteLength) return null;
+    return new Float32Array(blob.buffer.slice(blob.byteOffset, blob.byteOffset + blob.byteLength));
+  }
+  return blob.byteLength ? new Float32Array(blob) : null;
+}
+
+// Parecido entre dos embeddings. 1 = iguales, 0 = sin relación.
+export function coseno(a: Float32Array, b: Float32Array): number {
+  if (a.length !== b.length) return 0;
+  let punto = 0, normaA = 0, normaB = 0;
+  for (let i = 0; i < a.length; i++) {
+    punto += a[i] * b[i];
+    normaA += a[i] * a[i];
+    normaB += b[i] * b[i];
+  }
+  if (!normaA || !normaB) return 0;
+  return punto / (Math.sqrt(normaA) * Math.sqrt(normaB));
+}
+
 // Array de números → BLOB float32 little-endian (embeddings en D1).
 export function float32Blob(arr: number[]): Uint8Array {
   const u = new Uint8Array(arr.length * 4);

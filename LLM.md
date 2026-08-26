@@ -12,7 +12,8 @@ ecosistema, empieza por aquí: lo que ya existe no se reimplementa.
 | `cdn/list-sql.ts` | `buildListQuery`: filtro → SQL seguro (where, orden, paginación, distinct). | Toda API propia |
 | `cdn/db-core.ts` | `DbPojo` + `DbController` (modelo pojo/controlador por tabla) y helpers `sha256Hex`, `nowIso`, `randomHex`, `parseJsonColumn`. | Toda API propia |
 | `cdn/seg-core.ts` | `SegEngine`: roles y permisos agnósticos + DDL de las tablas `seg_*`. | Toda API con seguridad |
-| `cdn/brand-palette.ts` | Genera una paleta completa de is-webcomponents desde un color de marca. | APIs multi-tenant |
+| `cdn/brand-palette.ts` | Genera una paleta completa de is-webcomponents desde un color de marca. | Molde / paletas locales |
+| `cdn/errores-core.ts` | Prefijo `app` de is-errores (`web-` / `android-`), normalizar. | is-errores y quien reporte |
 | `index.html`, `js/main.js`, `css/main.css` | La consola matriz (tenants, métricas globales, cobros, soporte). | — |
 
 ## Cómo se consumen los módulos comunes
@@ -52,7 +53,17 @@ consumidora → `deploy`. No editar el `vendor/` de una API: se sobrescribe.
 - **Tipado fuerte, sin `as`.** Estos módulos son la base de todo: un tipo flojo
   aquí se propaga a todas las APIs.
 - La consola matriz **no comprueba nombres de rol**: entra quien tenga el
-  permiso SEG `GET:/api/tenants`, según `GET /api/permisos`.
+  permiso SEG `GET:/api/tenants`, según `GET /api/permisos`. El rol
+  `DESARROLLADOR` (`*` en `matriz`) abre esta consola y cualquier admin de
+  tienda. No crear cuentas espejo.
+
+## Errores (is-errores)
+
+`cdn/errores-core.ts` valida `app`. Muéstralo reporta como `web-muestralo`
+(fronts, tenant en contexto) y `web-muestralo-api` (Worker). El cliente JS
+vive en `GET https://is-errores.jeffaporta.workers.dev/v1/cliente.js`. El
+Worker is-errores **debe** mandar CORS (`Access-Control-Allow-Origin: *`) en
+GET del cliente y POST `/v1/errores`; si no, el kit no importa el módulo.
 
 ## Consola matriz
 
@@ -80,8 +91,16 @@ conmutando `x-app`. Front estático, vanilla JS, componentes por CDN.
   `guideagents-jeffrey` para preferencias del desarrollador. Citar la ruta que
   devuelva. "No está indexado" es respuesta válida; inventar no lo es.
 
+## SYS_VALUES (roadmap en API, no aquí)
+
+KV multi-tenant `sys_values` (PK `app` + `isystemkey`) vive en **muestralo-api**,
+espejo de PatyIA `api/src/utils/system/sync/`. Este repo solo aporta módulos
+`cdn/` compartidos; no montes sync de knobs en la consola matriz sin el DAO
+de la API. Contrato: `muestralo-api/LLM.md` § SYS_VALUES.
+
 ## Ver también
 
-- `muestralo-api/LLM.md` — endpoints, permisos SEG, temas y archivos.
+- `specs/` (gitignored) — contrato SSD de módulos `cdn/`.
+- `muestralo-api/LLM.md` — endpoints, permisos SEG, temas, `sys_values`.
 - `muestralo-app/LLM.md` — kit `msl-*`, molde de sitios y temización.
 - `GET /api/LLM.md` — documentación viva de la API, generada del OpenAPI.
