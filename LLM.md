@@ -26,7 +26,7 @@ https://muestralo-api.jeffaporta.workers.dev/cdn/seg-core.ts
 ```
 
 El worker de Muéstralo los publica con `content-type: text/typescript` desde
-espejos en `api/src/cdn/*.ts.txt`. Cada API mantiene además un **pin local** en
+`api/dist/cdn/` (`GET /cdn/{file}`). Cada API mantiene además un **pin local** en
 su `vendor/` porque wrangler no resuelve imports `https:` al empaquetar:
 
 ```jsonc
@@ -100,7 +100,7 @@ de la API. Contrato: `muestralo-api/LLM.md` § SYS_VALUES.
 
 ## Ver también
 
-- `specs/` (gitignored) — contrato SSD de módulos `cdn/`.
+- [`../specs/`](../specs/README.md) — contrato SDD (CDN, repos, gobernanza). Canónico en workspace.
 - `muestralo-api/LLM.md` — endpoints, permisos SEG, temas, `sys_values`.
 - `muestralo-app/LLM.md` — kit `msl-*`, molde de sitios y temización.
 - `GET /api/LLM.md` — documentación viva de la API, generada del OpenAPI.
