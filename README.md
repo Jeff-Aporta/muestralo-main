@@ -1,3 +1,6 @@
+> [!WARNING]
+> **DEPRECADO.** Este repo ya no se mantiene. Usa [muestralo-v2](https://github.com/Jeff-Aporta/muestralo-v2).
+
 # muestralo-main — consola matriz
 
 Consola interna del equipo **Muéstralo**: vista global del ecosistema multi-tenant. Front 100% estático (vanilla JS + IS Web Components por CDN), publicable en GitHub Pages.
